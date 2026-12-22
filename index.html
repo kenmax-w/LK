@@ -1,0 +1,1339 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+<!-- ============================================================
+     SITE_CONFIG ―― 公開後に差し替えるのは、このブロックだけです。
+     ・siteUrl : 公開先のURL（末尾スラッシュ推奨）。入れるとシェアにURLが入ります。
+     ・operator: 運営者のXリンク（空文字なら非表示）
+     ・related : 関連ツール（ドル円ロット計算ツール）へのリンク
+     ============================================================ -->
+<script>
+window.SITE_CONFIG = {
+  siteUrl: "https://kenmax-w.github.io/Public/", // 公開先URL（GitHub Pages 有効化後にシェアURLで使用）
+  operator: {
+    name: "ケン一",
+    xUrl: "https://x.com/kenyi1",
+    xLabel: "@kenyi1"
+  },
+  related: {
+    label: "ドル円 ロット計算ツール",
+    url: "https://kenmax-w.github.io/usdjpy-lot-calculator/"
+  }
+};
+</script>
+
+<title>FX勝率×損益シミュレーター｜勝率と損益比で「増える設計」かひと目で判定</title>
+<meta name="description" content="初期資金・リスク％・勝率・損益比・回数から、1トレードの期待値、損益分岐点の勝率、想定最終資金、資産カーブ、勝率×損益比の早見ヒートマップを計算する無料ツール。登録不要、入力内容は端末内だけで計算されます。">
+<meta name="robots" content="index,follow">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#070b14">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FX勝率×損益シミュレーター">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:title" content="FX勝率×損益シミュレーター｜勝率と損益比で「増える設計」かひと目で判定">
+<meta property="og:description" content="期待値・損益分岐点の勝率・想定最終資金・最大ドローダウンをひと目で。勝率×損益比の早見ヒートマップ付き。登録不要・完全無料。">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="FX勝率×損益シミュレーター">
+<meta name="twitter:description" content="勝率と損益比から、資金が増える設計かひと目で判定。期待値・分岐点勝率・資産カーブ・早見マップ。">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "FX勝率×損益シミュレーター",
+  "description": "勝率と損益比から期待値・損益分岐点の勝率・資産カーブを計算する無料シミュレーター。",
+  "applicationCategory": "FinanceApplication",
+  "operatingSystem": "Web",
+  "inLanguage": "ja",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "JPY" }
+}
+</script>
+
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: #0d1628;
+    --panel-2: #111d33;
+    --line: rgba(148, 163, 184, 0.14);
+    --line-gold: rgba(245, 196, 81, 0.34);
+    --gold: #f5c451;
+    --gold-2: #d4a02c;
+    --gold-soft: rgba(245, 196, 81, 0.12);
+    --green: #34d399;
+    --green-soft: rgba(52, 211, 153, 0.12);
+    --red: #f87171;
+    --red-soft: rgba(248, 113, 113, 0.12);
+    --ink: #f8fafc;
+    --muted: #8ea0b8;
+    --sans: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Courier New", monospace;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.55;
+    background:
+      radial-gradient(900px 480px at 88% -140px, rgba(245, 196, 81, 0.14), transparent 62%),
+      radial-gradient(720px 520px at -10% 22%, rgba(30, 64, 175, 0.16), transparent 60%),
+      linear-gradient(180deg, #070b14 0%, #070b14 55%, #060910 100%);
+    padding-bottom: env(safe-area-inset-bottom);
+    overflow-x: hidden;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 13px 14px 26px; }
+  @media (min-width: 720px) { .wrap { padding: 14px 24px 28px; } }
+
+  /* ---------- header ---------- */
+  .site-head {
+    position: relative; overflow: hidden;
+    display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+    gap: 8px 24px;
+    padding: 12px 18px 11px;
+    margin-bottom: 12px;
+    border-radius: 16px;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--gold);
+    background:
+      radial-gradient(120% 170% at 100% 0%, rgba(245, 196, 81, 0.11), transparent 55%),
+      linear-gradient(180deg, #0f1a2f 0%, #0b1322 100%);
+  }
+  .eyebrow {
+    margin: 0 0 4px;
+    font-family: var(--mono); font-size: 10.5px; font-weight: 700;
+    letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold);
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(21px, 3vw, 27px);
+    line-height: 1.2; letter-spacing: 0.005em; font-weight: 800;
+    background: linear-gradient(180deg, #fff7e0 0%, #f5c451 58%, #d4a02c 100%);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent;
+  }
+  .head-side { display: flex; flex-direction: column; gap: 7px; align-items: flex-start; }
+  .tagline { margin: 0; color: var(--muted); font-size: 12.5px; }
+  .trust { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0; }
+  .trust li {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11px; font-weight: 700; color: var(--gold);
+    background: var(--gold-soft); border: 1px solid rgba(245, 196, 81, 0.22);
+    padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+  }
+  .trust li::before { content: "✓"; font-weight: 800; }
+  .head-link { font-size: 11px; font-weight: 700; color: var(--muted); text-decoration: none; border-bottom: 1px solid rgba(148, 163, 184, 0.3); padding-bottom: 1px; }
+  .head-link:hover { color: var(--gold); border-bottom-color: var(--gold); }
+  @media (min-width: 920px) {
+    .head-side { align-items: flex-end; }
+    .tagline { text-align: right; }
+  }
+
+  /* ---------- layout ---------- */
+  /* スマホ：結論 → 入力 → グラフ → 早見マップ → シェア の順に並べる */
+  .layout { display: flex; flex-direction: column; gap: 14px; }
+  .col { display: contents; }
+  .layout .card { min-width: 0; }
+  .verdict { order: 1; }
+  .inputs { order: 2; }
+  .chart-card { order: 3; }
+  .heat-card { order: 4; }
+  .share-card { order: 5; }
+  /* PC：左＝入力＋早見マップ、右＝結論＋グラフ＋シェア（各行の隙間を詰める） */
+  @media (min-width: 920px) {
+    .layout { display: flex; flex-direction: row; align-items: flex-start; gap: 16px; }
+    .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+    .col-left { flex: 0 0 362px; width: 362px; }
+    .col-right { flex: 1 1 auto; }
+  }
+
+  /* ---------- cards ---------- */
+  .card {
+    position: relative; min-width: 0;
+    background: linear-gradient(180deg, #0f1a2e 0%, #0b1425 100%);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 15px 16px 16px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+  }
+  .card-title { font-size: 15px; font-weight: 800; margin: 0; letter-spacing: 0.01em; }
+  .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  .eyebrow.sm { font-size: 9.5px; letter-spacing: 0.18em; margin-bottom: 1px; }
+  .title-note { font-size: 11px; font-weight: 600; color: var(--muted); margin-left: 4px; }
+
+  /* ---------- verdict ---------- */
+  .verdict {
+    overflow: hidden;
+    border-color: var(--line-gold);
+    background:
+      radial-gradient(120% 150% at 100% 0%, rgba(245, 196, 81, 0.13), transparent 55%),
+      linear-gradient(180deg, #111c31 0%, #0b1425 100%);
+  }
+  .verdict::before {
+    content: ""; position: absolute; left: 0; top: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, var(--gold) 0%, var(--gold-2) 45%, transparent 92%);
+  }
+  .v-top { display: flex; justify-content: space-between; align-items: center; gap: 6px 10px; flex-wrap: wrap; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 4px 12px 4px 10px; border-radius: 999px;
+    border: 1px solid transparent; white-space: nowrap;
+    font-weight: 800;
+  }
+  .badge-tag { font-family: var(--mono); font-size: 12px; font-weight: 800; letter-spacing: 0.07em; display: inline-flex; align-items: center; gap: 6px; }
+  .badge-tag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
+  .badge-sub { font-size: 12px; font-weight: 800; }
+  .badge.plus { background: rgba(52, 211, 153, 0.13); border-color: rgba(52, 211, 153, 0.5); color: #6ee7b7; }
+  .badge.caution { background: var(--gold-soft); border-color: rgba(245, 196, 81, 0.5); color: var(--gold); }
+  .badge.risk { background: var(--red-soft); border-color: rgba(248, 113, 113, 0.55); color: #fca5a5; }
+  .cond { font-family: var(--mono); font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+  .hero { margin-top: 7px; }
+  .hero-label { font-size: 11.5px; font-weight: 700; color: var(--muted); letter-spacing: 0.04em; }
+  .hero-value {
+    font-family: var(--mono); font-weight: 800;
+    font-size: clamp(32px, 4.6vw, 42px);
+    line-height: 1.12; letter-spacing: -0.03em;
+    color: var(--gold);
+    text-shadow: 0 0 26px rgba(245, 196, 81, 0.25);
+    margin-top: 2px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+  }
+  .hero-value.loss { color: #fca5a5; text-shadow: 0 0 24px rgba(248, 113, 113, 0.25); }
+  .hero-sub { margin-top: 2px; font-family: var(--mono); font-size: 13.5px; font-weight: 700; color: #cbd5e1; display: flex; flex-wrap: wrap; gap: 0 7px; align-items: baseline; }
+  .hero-sub .up { color: var(--green); }
+  .hero-sub .down { color: var(--red); }
+  .hero-sub .sep { color: #64748b; font-weight: 400; }
+  .hero-alt { margin-top: 1px; font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
+
+  .duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 9px; }
+  .mini { background: rgba(255, 255, 255, 0.03); border: 1px solid var(--line); border-radius: 12px; padding: 8px 11px; min-width: 0; }
+  .mini-k { font-size: 11px; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini-v { font-family: var(--mono); font-size: 19px; font-weight: 800; line-height: 1.32; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  .mini-s { font-family: var(--mono); font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini.ev .mini-v { color: var(--gold); }
+  .mini.be .mini-v { color: var(--ink); }
+  .mini.be .mini-s { color: var(--gold); font-weight: 700; }
+
+  .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+  .kpi { background: rgba(255, 255, 255, 0.03); border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px 7px; min-width: 0; }
+  .kpi-k { font-size: 10.5px; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kpi-v { font-family: var(--mono); font-size: 15px; font-weight: 800; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  .kpi-s { font-size: 9.5px; color: #6d7f98; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ---------- inputs ---------- */
+  .link-btn {
+    appearance: none; background: none; border: 0; padding: 0 2px;
+    display: inline-flex; align-items: center; min-height: 30px;
+    color: var(--muted); font-size: 11.5px; font-family: var(--sans); font-weight: 700;
+    text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+  }
+  .link-btn:hover { color: var(--gold); }
+  .field { margin-bottom: 10px; }
+  .field:last-of-type { margin-bottom: 0; }
+  .field-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .field label { font-size: 12.5px; font-weight: 700; color: #cbd5e1; }
+  .num-wrap {
+    display: flex; align-items: center; gap: 4px;
+    background: #0a1322; border: 1px solid var(--line); border-radius: 9px;
+    padding: 0 8px; height: 36px;
+    transition: border-color .12s ease, box-shadow .12s ease;
+  }
+  .num-wrap:focus-within { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(245, 196, 81, 0.16); }
+  .num-wrap .affix { font-family: var(--mono); font-size: 12px; color: var(--muted); font-weight: 700; white-space: nowrap; }
+  .num-wrap input.num {
+    width: 82px; border: 0; background: transparent; color: var(--ink);
+    font-family: var(--mono); font-size: 16px; font-weight: 700; text-align: right;
+    padding: 0; outline: none; -moz-appearance: textfield; appearance: textfield;
+    font-variant-numeric: tabular-nums;
+  }
+  .num-wrap input.num::-webkit-outer-spin-button,
+  .num-wrap input.num::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+  input[type="range"].slider {
+    -webkit-appearance: none; appearance: none;
+    display: block; width: 100%; height: 30px; margin: 2px 0 0;
+    background: transparent; cursor: pointer;
+  }
+  input[type="range"].slider::-webkit-slider-runnable-track {
+    height: 6px; border-radius: 999px;
+    background: linear-gradient(90deg, var(--gold) 0%, var(--gold-2) var(--p, 50%), #1d2a42 var(--p, 50%), #1d2a42 100%);
+  }
+  input[type="range"].slider::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 26px; height: 26px; margin-top: -10px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff3cf, var(--gold) 55%, var(--gold-2) 100%);
+    border: 2px solid #0a1220;
+    box-shadow: 0 0 0 1px rgba(245, 196, 81, 0.65), 0 2px 8px rgba(0, 0, 0, 0.55);
+  }
+  input[type="range"].slider::-moz-range-track { height: 6px; border-radius: 999px; background: #1d2a42; }
+  input[type="range"].slider::-moz-range-progress { height: 6px; border-radius: 999px; background: linear-gradient(90deg, var(--gold), var(--gold-2)); }
+  input[type="range"].slider::-moz-range-thumb {
+    width: 24px; height: 24px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff3cf, var(--gold) 55%, var(--gold-2) 100%);
+    border: 2px solid #0a1220;
+    box-shadow: 0 0 0 1px rgba(245, 196, 81, 0.65), 0 2px 8px rgba(0, 0, 0, 0.55);
+  }
+  input[type="range"].slider:focus-visible { outline: none; }
+  input[type="range"].slider:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rgba(245, 196, 81, 0.35), 0 2px 8px rgba(0, 0, 0, 0.55); }
+
+  .mode-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-top: 13px; padding-top: 13px;
+    border-top: 1px dashed rgba(148, 163, 184, 0.22);
+  }
+  .mode-label { font-size: 12.5px; font-weight: 700; color: #cbd5e1; }
+  .seg { display: inline-flex; background: #0a1322; border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 2px; flex: none; }
+  .seg-btn {
+    appearance: none; border: 0; background: transparent; color: var(--muted);
+    font-family: var(--sans); font-size: 13px; font-weight: 800;
+    padding: 0 15px; height: 34px; border-radius: 8px; cursor: pointer; min-width: 62px;
+    transition: background .12s ease, color .12s ease;
+  }
+  .seg-btn.active {
+    background: linear-gradient(180deg, #f7cf6b, #d4a02c); color: #1b1304;
+    box-shadow: 0 2px 10px rgba(212, 160, 44, 0.32);
+  }
+  .seg-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+  .mode-hint { margin: 7px 0 0; font-size: 10.5px; color: var(--muted); line-height: 1.45; }
+
+  /* ---------- chart ---------- */
+  .chart-wrap { position: relative; height: 232px; margin: 0 -2px; }
+  @media (min-width: 920px) { .chart-wrap { height: 250px; } }
+  #chart { display: block; width: 100%; height: 100%; }
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 3px 13px; align-items: center;
+    margin-top: 4px; font-size: 10.5px; color: var(--muted);
+  }
+  .legend span.lg-item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .lg { display: inline-block; flex: none; }
+  .lg.gold { width: 16px; height: 3px; border-radius: 2px; background: var(--gold); }
+  .lg.thin { width: 16px; height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--green) 50%, var(--red) 50%); }
+  .lg.start { width: 16px; height: 0; border-top: 2px dashed var(--red); }
+  .log-badge { color: var(--gold); font-weight: 700; font-size: 10px; border: 1px solid var(--line-gold); border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+
+  /* ---------- buttons ---------- */
+  .btn {
+    appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border: 1px solid var(--gold); border-radius: 10px;
+    background: linear-gradient(180deg, #f7cf6b 0%, #d9a532 100%);
+    color: #1b1304; font-family: var(--sans); font-size: 13px; font-weight: 800;
+    padding: 0 16px; min-height: 42px; cursor: pointer; white-space: nowrap;
+    box-shadow: 0 4px 16px rgba(212, 160, 44, 0.22);
+    transition: filter .12s ease, transform .05s ease;
+  }
+  .btn:hover { filter: brightness(1.06); }
+  .btn:active { transform: translateY(1px); }
+  .btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .btn.ghost { background: rgba(245, 196, 81, 0.06); color: var(--gold); border-color: rgba(245, 196, 81, 0.45); box-shadow: none; }
+  .btn.small { min-height: 38px; font-size: 12px; padding: 0 13px; }
+
+  /* ---------- heatmap ---------- */
+  .heat { padding: 4px; }
+  .heat-grid { display: grid; grid-template-columns: 33px repeat(9, minmax(0, 1fr)); gap: 3px; align-items: stretch; }
+  .h-corner, .h-col, .h-row {
+    font-family: var(--mono); font-size: 9.5px; font-weight: 700; color: var(--muted);
+    display: flex; align-items: center; justify-content: center; white-space: nowrap;
+  }
+  .h-corner { font-family: var(--sans); font-size: 8.5px; letter-spacing: -0.03em; }
+  .h-row { justify-content: flex-end; padding-right: 3px; }
+  .h-cell {
+    display: flex; align-items: center; justify-content: center;
+    height: 30px; border-radius: 6px; min-width: 0;
+    font-family: var(--mono); font-size: 10px; font-weight: 800;
+    color: #f8fafc; position: relative;
+    font-variant-numeric: tabular-nums;
+    transition: transform .1s ease;
+  }
+  .h-cell.cur {
+    outline: 2px solid var(--gold); outline-offset: 1px;
+    box-shadow: 0 0 0 4px rgba(245, 196, 81, 0.22), 0 0 16px rgba(245, 196, 81, 0.4);
+    transform: scale(1.06); z-index: 2; color: #fff;
+  }
+  .heat-note { margin: 9px 0 0; font-size: 10.5px; color: var(--muted); line-height: 1.6; }
+  .tag-e { color: var(--green); font-weight: 800; }
+  .tag-r { color: var(--red); font-weight: 800; }
+  .heat-out { margin: 5px 0 0; font-size: 10.5px; color: var(--gold); }
+
+  /* ---------- share ---------- */
+  .share-card { display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; }
+  .share-title { font-size: 14px; font-weight: 800; margin: 0; }
+  .share-btns { display: flex; gap: 8px; flex-wrap: nowrap; flex: 1 1 auto; justify-content: flex-end; }
+  .share-btns .btn { flex: 1 1 0; min-width: 0; max-width: 170px; }
+  @media (max-width: 420px) {
+    .share-btns { width: 100%; flex-basis: 100%; }
+    .share-btns .btn { max-width: none; }
+  }
+
+  /* ---------- footer ---------- */
+  .foot { margin-top: 15px; padding: 2px 2px 0; font-size: 11px; color: #7f8ea6; }
+  .foot .disc { margin: 0 0 8px; font-size: 11px; color: var(--muted); }
+  .foot-links { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; }
+  .foot a { color: var(--gold); text-decoration: none; font-weight: 700; border-bottom: 1px solid rgba(245, 196, 81, 0.35); padding-bottom: 1px; }
+  .foot a:hover { border-bottom-color: var(--gold); }
+  .foot .copy { margin-left: auto; font-family: var(--mono); font-size: 10px; color: #5d6e87; }
+  @media (max-width: 640px) { .foot .copy { margin-left: 0; flex-basis: 100%; } }
+
+  /* ---------- toast ---------- */
+  .toast {
+    position: fixed; left: 50%;
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    transform: translate(-50%, 12px);
+    background: #16223a; color: var(--gold);
+    border: 1px solid var(--line-gold);
+    font-size: 12.5px; font-weight: 800;
+    padding: 10px 18px; border-radius: 999px;
+    opacity: 0; pointer-events: none;
+    transition: opacity .18s ease, transform .18s ease;
+    z-index: 50; max-width: calc(100vw - 32px); text-align: center;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  [hidden] { display: none !important; }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="site-head">
+    <div class="head-main">
+      <p class="eyebrow">USD/JPY · RISK SIMULATOR</p>
+      <h1>FX勝率×損益シミュレーター</h1>
+    </div>
+    <div class="head-side">
+      <p class="tagline">勝率と損益比から、資金が増える設計かひと目で。</p>
+      <ul class="trust">
+        <li>登録不要</li>
+        <li>完全無料</li>
+        <li>端末内だけで計算</li>
+      </ul>
+      <a class="head-link" id="headRelatedLink" href="https://kenmax-w.github.io/usdjpy-lot-calculator/" target="_blank" rel="noopener">関連ツール：ドル円 ロット計算ツール →</a>
+    </div>
+  </header>
+
+  <main class="layout">
+
+    <div class="col col-left">
+      <!-- 入力 -->
+      <section class="card inputs" aria-label="シミュレーション条件">
+        <div class="card-head" style="margin-bottom:8px;">
+          <div>
+            <p class="eyebrow sm">CONDITIONS</p>
+            <h2 class="card-title">条件を動かす</h2>
+          </div>
+          <button type="button" class="link-btn" id="resetBtn">初期値に戻す</button>
+        </div>
+
+        <div class="field" data-key="capital">
+          <div class="field-head">
+            <label for="num-capital">初期資金</label>
+            <div class="num-wrap">
+              <span class="affix">¥</span>
+              <input class="num" id="num-capital" type="number" inputmode="numeric" step="10000" min="10000" max="10000000" value="500000">
+            </div>
+          </div>
+          <input class="slider" id="sl-capital" type="range" min="10000" max="10000000" step="10000" value="500000" aria-label="初期資金（スライダー）">
+        </div>
+
+        <div class="field" data-key="risk">
+          <div class="field-head">
+            <label for="num-risk">1回のリスク</label>
+            <div class="num-wrap">
+              <input class="num" id="num-risk" type="number" inputmode="decimal" step="0.1" min="0.5" max="10" value="2.0">
+              <span class="affix">%</span>
+            </div>
+          </div>
+          <input class="slider" id="sl-risk" type="range" min="0.5" max="10" step="0.1" value="2" aria-label="1回のリスク％（スライダー）">
+        </div>
+
+        <div class="field" data-key="win">
+          <div class="field-head">
+            <label for="num-win">勝率</label>
+            <div class="num-wrap">
+              <input class="num" id="num-win" type="number" inputmode="numeric" step="1" min="10" max="90" value="45">
+              <span class="affix">%</span>
+            </div>
+          </div>
+          <input class="slider" id="sl-win" type="range" min="10" max="90" step="1" value="45" aria-label="勝率％（スライダー）">
+        </div>
+
+        <div class="field" data-key="rr">
+          <div class="field-head">
+            <label for="num-rr">損益比（リスクリワード）</label>
+            <div class="num-wrap">
+              <span class="affix">1 :</span>
+              <input class="num" id="num-rr" type="number" inputmode="decimal" step="0.1" min="0.5" max="5" value="2.0">
+            </div>
+          </div>
+          <input class="slider" id="sl-rr" type="range" min="0.5" max="5" step="0.1" value="2" aria-label="損益比（スライダー）">
+        </div>
+
+        <div class="field" data-key="trades">
+          <div class="field-head">
+            <label for="num-trades">トレード回数</label>
+            <div class="num-wrap">
+              <input class="num" id="num-trades" type="number" inputmode="numeric" step="10" min="20" max="300" value="100">
+              <span class="affix">回</span>
+            </div>
+          </div>
+          <input class="slider" id="sl-trades" type="range" min="20" max="300" step="10" value="100" aria-label="トレード回数（スライダー）">
+        </div>
+
+        <div class="mode-row">
+          <span class="mode-label" id="modeLabel">資金の増やし方</span>
+          <div class="seg" role="group" aria-labelledby="modeLabel">
+            <button type="button" class="seg-btn active" data-mode="compound" aria-pressed="true">複利</button>
+            <button type="button" class="seg-btn" data-mode="simple" aria-pressed="false">単利</button>
+          </div>
+        </div>
+        <p class="mode-hint" id="modeHint">複利：毎回「残高 × リスク%」をリスクに取る</p>
+      </section>
+
+      <!-- ヒートマップ -->
+      <section class="card heat-card" aria-label="勝率×損益比 早見ヒートマップ">
+        <div class="card-head">
+          <div>
+            <p class="eyebrow sm">HEATMAP</p>
+            <h2 class="card-title">勝率 × 損益比 早見マップ</h2>
+          </div>
+        </div>
+        <div class="heat" id="heat"></div>
+        <p class="heat-note">数字＝1トレードの期待値（R）。<span class="tag-e">緑</span>＝プラス、<span class="tag-r">赤</span>＝マイナス。金枠＝現在の設定。</p>
+        <p class="heat-out" id="heatOut" hidden></p>
+      </section>
+    </div>
+
+    <div class="col col-right">
+      <!-- 結論カード -->
+      <section class="card verdict" aria-live="polite" aria-label="シミュレーション結果">
+        <div class="v-top">
+          <div class="badge plus" id="badge">
+            <span class="badge-tag" id="badgeTag">EXPECTANCY +</span>
+            <span class="badge-sub" id="badgeSub">増える設計</span>
+          </div>
+          <span class="cond" id="vCond">勝率45% × 1:2.0 ・ 100回 ・ 複利</span>
+        </div>
+
+        <div class="hero">
+          <div class="hero-label">想定最終資金（中央値）</div>
+          <div class="hero-value" id="finalMed">¥1,004,700</div>
+          <div class="hero-sub" id="finalSub">トータル損益 <b class="up">+¥504,700</b><span class="sep">/</span><b class="up">+100.9%</b></div>
+          <div class="hero-alt" id="finalAlt">期待値ベース ¥1,005,000</div>
+        </div>
+
+        <div class="duo">
+          <div class="mini ev">
+            <div class="mini-k">1トレードの期待値</div>
+            <div class="mini-v" id="evYen">+¥3,500</div>
+            <div class="mini-s" id="evR">+0.35 R</div>
+          </div>
+          <div class="mini be">
+            <div class="mini-k">損益分岐点の勝率</div>
+            <div class="mini-v" id="beWin">33.3%</div>
+            <div class="mini-s" id="beMsg">勝率33.3%以上でプラス！</div>
+          </div>
+        </div>
+
+        <div class="kpis">
+          <div class="kpi">
+            <div class="kpi-k" title="最大ドローダウン（最大の凹み幅）">最大DD</div>
+            <div class="kpi-v" id="kpiDD">-12.4%</div>
+            <div class="kpi-s">試行中央値</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-k">最大連敗</div>
+            <div class="kpi-v" id="kpiStreak">7連敗</div>
+            <div class="kpi-s">代表パス</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-k">1回のリスク額</div>
+            <div class="kpi-v" id="kpiRisk">¥10,000</div>
+            <div class="kpi-s" id="kpiRiskSub">初期資金×2.0%</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- グラフ -->
+      <section class="card chart-card" aria-label="資産カーブ">
+        <div class="card-head">
+          <div>
+            <p class="eyebrow sm">EQUITY CURVE</p>
+            <h2 class="card-title">資産カーブ<span class="title-note">サンプル10本 ＋ 代表パス</span></h2>
+          </div>
+          <button type="button" class="btn ghost small" id="rerollBtn" title="同じ条件でランダム試行をやり直す">↻ やり直し（ランダム試行）</button>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="chart" role="img" aria-label="資産曲線のシミュレーショングラフ">グラフを表示するにはJavaScriptを有効にしてください。</canvas>
+        </div>
+        <div class="legend">
+          <span class="lg-item"><i class="lg gold"></i>代表パス</span>
+          <span class="lg-item"><i class="lg thin"></i>サンプル10本（緑＝プラス / 赤＝マイナス）</span>
+          <span class="lg-item"><i class="lg start"></i>初期資金</span>
+          <span class="log-badge" id="logBadge" hidden>縦軸：対数目盛り</span>
+        </div>
+      </section>
+
+      <!-- シェア -->
+      <section class="card share-card" aria-label="共有">
+        <div>
+          <p class="eyebrow sm">SHARE</p>
+          <p class="share-title">この条件をシェアする</p>
+        </div>
+        <div class="share-btns">
+          <button type="button" class="btn" id="shareBtn">Xでシェア</button>
+          <button type="button" class="btn ghost" id="copyBtn">結果をコピー</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- FUNNEL:START -->
+    <!-- Auto-generated by work/fx-funnel/apply-funnel.py from funnel-config.json. 手で編集しないでください -->
+    <style id="fxFunnelStyle">
+      /* FX funnel block (auto-generated) */
+      .fx-funnel { margin: 26px 0 0; font-family: var(--sans, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif); color: #f4f7fb; line-height: 1.55; text-align: left; }
+      .fx-funnel * { box-sizing: border-box; }
+      .fx-funnel .fn-card { position: relative; overflow: hidden; padding: 20px 20px 18px; border-radius: 18px; border: 1px solid rgba(245, 196, 81, 0.42); background: radial-gradient(90% 120% at 100% 0%, rgba(245, 196, 81, 0.20) 0%, rgba(245, 196, 81, 0) 55%), linear-gradient(165deg, #101b30 0%, #070b14 72%); box-shadow: 0 18px 40px rgba(3, 7, 18, 0.28); }
+      .fx-funnel .fn-card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: linear-gradient(90deg, #f5c451 0%, rgba(245, 196, 81, 0) 85%); }
+      .fx-funnel .fn-kicker { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 5px; font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; font-weight: 800; letter-spacing: 0.22em; color: #f5c451; }
+      .fx-funnel .fn-kicker::before { content: ""; width: 16px; height: 3px; border-radius: 2px; background: #f5c451; }
+      .fx-funnel .fn-title { margin: 0; font-size: 20px; font-weight: 900; line-height: 1.35; color: #ffffff; letter-spacing: 0.01em; }
+      .fx-funnel .fn-lead { margin: 4px 0 0; font-size: 12.5px; color: #9fb0c7; }
+      .fx-funnel .fn-cta { position: relative; display: flex; align-items: center; gap: 14px; margin-top: 14px; padding: 14px 16px; border-radius: 13px; background: linear-gradient(135deg, #f5c451 0%, #d4a02c 100%); color: #0b0f17; text-decoration: none; box-shadow: 0 8px 22px rgba(245, 196, 81, 0.22); transition: transform 0.15s ease, box-shadow 0.15s ease; }
+      .fx-funnel .fn-cta:hover { transform: translateY(-1px); box-shadow: 0 12px 26px rgba(245, 196, 81, 0.30); }
+      .fx-funnel .fn-cta:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+      .fx-funnel .fn-cta-body { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
+      .fx-funnel .fn-cta-tag { align-self: flex-start; font-size: 10px; font-weight: 900; letter-spacing: 0.08em; padding: 2px 8px; border-radius: 999px; background: #0b0f17; color: #f5c451; margin-bottom: 2px; }
+      .fx-funnel .fn-cta-title { font-size: 15.5px; font-weight: 900; line-height: 1.4; }
+      .fx-funnel .fn-cta-desc { font-size: 11.5px; font-weight: 600; color: #2b2410; line-height: 1.5; }
+      .fx-funnel .fn-cta-go { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; font-size: 12.5px; font-weight: 900; white-space: nowrap; }
+      .fx-funnel .fn-more { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+      .fx-funnel .fn-alt { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 8px 13px; border-radius: 999px; border: 1px solid rgba(245, 196, 81, 0.36); background: #111d33; color: #f5c451; text-decoration: none; font-size: 12.5px; font-weight: 800; line-height: 1.35; }
+      .fx-funnel .fn-alt:hover { border-color: #f5c451; background: #16243f; }
+      .fx-funnel .fn-alt:focus-visible { outline: 2px solid #f5c451; outline-offset: 2px; }
+      .fx-funnel .fn-prtag { display: inline-flex; align-items: center; font-size: 9px; font-weight: 900; letter-spacing: 0.06em; padding: 1px 6px; border-radius: 4px; background: #f5c451; color: #0b0f17; }
+      .fx-funnel .fn-pr { margin: 10px 0 0; font-size: 10.5px; color: #9fb0c7; line-height: 1.55; }
+      @media (max-width: 560px) {
+        .fx-funnel .fn-card { padding: 16px 14px 14px; }
+        .fx-funnel .fn-title { font-size: 17.5px; }
+        .fx-funnel .fn-cta { flex-wrap: wrap; gap: 8px 12px; padding: 13px 14px; }
+        .fx-funnel .fn-cta-go { margin-left: auto; }
+        .fx-funnel .fn-alt { white-space: normal; }
+      }
+    </style>
+    <section class="fx-funnel" id="fxFunnel" data-source="winrate_sim" aria-labelledby="fxFunnelTitle">
+      <div class="fn-card">
+        <div class="fn-head">
+          <p class="fn-kicker">NEXT STEP</p>
+          <h2 class="fn-title" id="fxFunnelTitle">この数字を、次の一歩に。</h2>
+          <p class="fn-lead">その勝率と損益比が「増える設計」かどうかは、資金管理しだい。無料noteで基本を確認できます。</p>
+        </div>
+        <a class="fn-cta" href="https://note.com/happy_orca3925/n/n1bd90e4c2ea9?utm_source=winrate_sim&amp;utm_medium=web_tool&amp;utm_campaign=fx_funnel" target="_blank" rel="noopener noreferrer" data-funnel-link="free_note">
+          <span class="fn-cta-body">
+            <span class="fn-cta-tag">無料note</span>
+            <strong class="fn-cta-title">ロットの決め方と資金管理を、やさしく解説</strong>
+            <span class="fn-cta-desc">資金の1〜2%から逆算する方法と、計算ツールの使い方。読むだけなら無料です。</span>
+          </span>
+          <span class="fn-cta-go">無料noteを読む <span aria-hidden="true">→</span></span>
+        </a>
+        <div class="fn-more">
+          <a class="fn-alt" href="https://kenmax-w.github.io/usdjpy-lot-calculator/?utm_source=winrate_sim&amp;utm_medium=web_tool&amp;utm_campaign=fx_funnel" target="_blank" rel="noopener noreferrer" data-funnel-link="lot_calc"><span>関連ツール：ロット計算ツールを開く</span><span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </section>
+    <!-- FUNNEL:END -->
+
+  </main>
+
+  <footer class="foot">
+    <p class="disc">※投資助言ではなく資金管理シミュレーションです。</p>
+    <div class="foot-links">
+      <a id="footRelatedLink" href="https://kenmax-w.github.io/usdjpy-lot-calculator/" target="_blank" rel="noopener">関連ツール：ドル円 ロット計算ツール →</a>
+      <a id="footXLink" href="https://x.com/kenyi1" target="_blank" rel="noopener">X：@kenyi1</a>
+      <span class="copy" id="copyright">© 2026 FX勝率×損益シミュレーター</span>
+    </div>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var CFG = window.SITE_CONFIG || {};
+
+  var LIMITS = {
+    capital: { min: 10000, max: 10000000, step: 10000 },
+    risk:    { min: 0.5, max: 10, step: 0.1 },
+    win:     { min: 10, max: 90, step: 1 },
+    rr:      { min: 0.5, max: 5, step: 0.1 },
+    trades:  { min: 20, max: 300, step: 10 }
+  };
+  var DEFAULTS = { capital: 500000, risk: 2.0, win: 45, rr: 2.0, trades: 100, mode: 'compound' };
+  var KEYS = ['capital', 'risk', 'win', 'rr', 'trades'];
+
+  var HEAT_ROWS = [30, 35, 40, 45, 50, 55, 60, 65, 70];
+  var HEAT_COLS = [1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 2.75, 3.0];
+
+  var state = { mode: DEFAULTS.mode };
+  KEYS.forEach(function (k) { state[k] = DEFAULTS[k]; });
+
+  var els = {};
+  KEYS.forEach(function (k) {
+    els[k] = {
+      num: document.getElementById('num-' + k),
+      sl: document.getElementById('sl-' + k)
+    };
+  });
+
+  var lastSim = null;
+  var rafId = 0;
+  var toastTimer = null;
+
+  /* ---------- utils ---------- */
+  function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
+
+  function snap(k, v) {
+    var L = LIMITS[k];
+    v = clamp(v, L.min, L.max);
+    var steps = Math.round((v - L.min) / L.step);
+    return Math.round((L.min + steps * L.step) * 1000) / 1000;
+  }
+
+  function fmtInput(k, v) {
+    if (k === 'capital' || k === 'win' || k === 'trades') return String(Math.round(v));
+    return Number(v).toFixed(1);
+  }
+
+  function fmtYen(v) {
+    if (!isFinite(v)) return '—';
+    var sign = v < 0 ? '-' : '';
+    var a = Math.abs(v);
+    if (a >= 1e16) return sign + '¥' + a.toExponential(1).replace('e+', 'e');
+    if (a >= 1e12) return sign + '¥' + (a / 1e12).toFixed(2) + '兆';
+    if (a >= 1e8) return sign + '¥' + (a / 1e8).toFixed(2) + '億';
+    var r = Math.round(a);
+    if (r >= 1e8) return sign + '¥' + (r / 1e8).toFixed(2) + '億';
+    return sign + '¥' + r.toLocaleString('ja-JP');
+  }
+
+  function fmtSignedYen(v) {
+    var r = Math.round(v);
+    if (r === 0) return '±¥0';
+    return (r > 0 ? '+' : '') + fmtYen(r);
+  }
+
+  function fmtSignedPct(p) {
+    if (!isFinite(p)) return '—';
+    if (Math.abs(p) < 0.05) return '±0.0%';
+    if (Math.abs(p) >= 100000) return (p > 0 ? '+' : '') + p.toExponential(1).replace('e+', 'e') + '%';
+    return (p > 0 ? '+' : '') + p.toFixed(1) + '%';
+  }
+
+  function fmtAxis(v) {
+    if (v >= 1e16) return v.toExponential(1).replace('e+', 'e');
+    if (v >= 1e12) return (v / 1e12).toFixed(1) + '兆';
+    if (v >= 1e8) return (v / 1e8).toFixed(1) + '億';
+    if (v >= 1e5) return Math.round(v / 1e4) + '万';
+    if (v >= 1e4) return (v / 1e4).toFixed(1) + '万';
+    return Math.round(v).toLocaleString('ja-JP');
+  }
+
+  function fmtEv(ev) {
+    if (Math.abs(ev) < 0.05) return '±0.0';
+    return (ev > 0 ? '+' : '−') + Math.abs(ev).toFixed(1);
+  }
+
+  function toast(msg) {
+    var el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2200);
+  }
+
+  /* ---------- 端末内保存 ---------- */
+  var PREFIX = 'fx_winrate_sim_';
+  function storeGet(k) { try { return window.localStorage.getItem(PREFIX + k); } catch (e) { return null; } }
+  function storeSet(k, v) { try { window.localStorage.setItem(PREFIX + k, String(v)); } catch (e) { /* 保存不可でも動作 */ } }
+  function storeClear() { KEYS.concat(['mode']).forEach(function (k) { try { window.localStorage.removeItem(PREFIX + k); } catch (e) {} }); }
+
+  function loadState() {
+    KEYS.forEach(function (k) {
+      var raw = storeGet(k);
+      if (raw === null || raw === '') return;
+      var v = parseFloat(raw);
+      if (isFinite(v)) state[k] = snap(k, v);
+    });
+    var m = storeGet('mode');
+    if (m === 'compound' || m === 'simple') state.mode = m;
+  }
+
+  /* ---------- 解析解 ---------- */
+  function analytics(s) {
+    var p = s.win / 100, rr = s.rr, rf = s.risk / 100, n = Math.round(s.trades);
+    var evR = p * (1 + rr) - 1;
+    var beWin = 100 / (1 + rr);
+    var riskYen = s.capital * rf;
+    var evYen = riskYen * evR;
+    var expFinal = s.mode === 'compound'
+      ? s.capital * Math.pow(1 + rf * evR, n)
+      : s.capital + n * riskYen * evR;
+    if (!isFinite(expFinal)) expFinal = 0;
+    expFinal = Math.max(0, expFinal);
+    return { evR: evR, beWin: beWin, riskYen: riskYen, evYen: evYen, expFinal: expFinal };
+  }
+
+  /* ---------- モンテカルロ ---------- */
+  function quantile(arr, q) {
+    var a = Array.prototype.slice.call(arr).sort(function (x, y) { return x - y; });
+    var pos = (a.length - 1) * q;
+    var lo = Math.floor(pos), hi = Math.ceil(pos);
+    if (lo === hi) return a[lo];
+    return a[lo] + (a[hi] - a[lo]) * (pos - lo);
+  }
+
+  function runSimulation(s) {
+    var N = 1000;
+    var riskFrac = s.risk / 100, p = s.win / 100, rr = s.rr;
+    var n = Math.max(1, Math.round(s.trades));
+    var start = s.capital, comp = s.mode === 'compound';
+    var fixedRisk = start * riskFrac;
+
+    var finals = new Float64Array(N);
+    var dds = new Float64Array(N);
+    var streaks = new Float64Array(N);
+
+    for (var t = 0; t < N; t++) {
+      var eq = start, peak = start, mdd = 0, st = 0, mst = 0;
+      for (var i = 0; i < n; i++) {
+        var riskAmt = comp ? eq * riskFrac : Math.min(fixedRisk, eq);
+        if (Math.random() < p) {
+          eq += riskAmt * rr; st = 0;
+        } else {
+          eq -= riskAmt; if (eq < 0) eq = 0;
+          st++; if (st > mst) mst = st;
+        }
+        if (eq > peak) peak = eq;
+        var dd = peak > 0 ? (peak - eq) / peak : 0;
+        if (dd > mdd) mdd = dd;
+      }
+      finals[t] = eq; dds[t] = mdd; streaks[t] = mst;
+    }
+
+    var medianFinal = quantile(finals, 0.5);
+    var medianDD = quantile(dds, 0.5);
+
+    /* 表示用パス：候補を48本つくり、中央値に最も近い1本を代表（GOLD）に */
+    var PATH_N = 48;
+    var paths = [];
+    for (var j = 0; j < PATH_N; j++) {
+      var arr = new Float64Array(n + 1);
+      var eq2 = start, st2 = 0, mst2 = 0, pk = start, md = 0;
+      arr[0] = eq2;
+      for (var i2 = 0; i2 < n; i2++) {
+        var ra2 = comp ? eq2 * riskFrac : Math.min(fixedRisk, eq2);
+        if (Math.random() < p) {
+          eq2 += ra2 * rr; st2 = 0;
+        } else {
+          eq2 -= ra2; if (eq2 < 0) eq2 = 0;
+          st2++; if (st2 > mst2) mst2 = st2;
+        }
+        arr[i2 + 1] = eq2;
+        if (eq2 > pk) pk = eq2;
+        var d2 = pk > 0 ? (pk - eq2) / pk : 0;
+        if (d2 > md) md = d2;
+      }
+      paths.push({ eq: arr, final: eq2, maxStreak: mst2, maxDD: md });
+    }
+
+    var sorted = paths.slice().sort(function (a, b) { return a.final - b.final; });
+    var goldIdx = 0, best = Infinity;
+    for (var q = 0; q < sorted.length; q++) {
+      var diff = Math.abs(sorted[q].final - medianFinal);
+      if (diff < best) { best = diff; goldIdx = q; }
+    }
+    var gold = sorted[goldIdx];
+
+    var samples = [];
+    for (var s2 = 0; s2 < 10; s2++) {
+      var idx = Math.round((s2 + 0.5) / 10 * (sorted.length - 1));
+      if (idx === goldIdx) idx = (idx + 1 < sorted.length) ? idx + 1 : idx - 1;
+      if (idx !== goldIdx && samples.indexOf(sorted[idx]) === -1) samples.push(sorted[idx]);
+    }
+
+    return { medianFinal: medianFinal, medianDD: medianDD, gold: gold, samples: samples };
+  }
+
+  /* ---------- 表示更新 ---------- */
+  function updateSummary(sim, a) {
+    var s = state;
+    var cap = s.capital;
+
+    var gap = s.win - a.beWin;
+    var tone, tag, sub;
+    if (gap > 2) { tone = 'plus'; tag = 'EXPECTANCY +'; sub = '増える設計'; }
+    else if (gap >= -2) { tone = 'caution'; tag = 'CAUTION'; sub = 'トントン付近'; }
+    else { tone = 'risk'; tag = 'RISK'; sub = '減る設計'; }
+
+    var badge = document.getElementById('badge');
+    badge.className = 'badge ' + tone;
+    document.getElementById('badgeTag').textContent = tag;
+    document.getElementById('badgeSub').textContent = sub;
+
+    document.getElementById('vCond').textContent =
+      '勝率' + Math.round(s.win) + '% × 1:' + s.rr.toFixed(1) + ' ・ ' + Math.round(s.trades) + '回 ・ ' +
+      (s.mode === 'compound' ? '複利' : '単利');
+
+    var med = sim.medianFinal;
+    var pl = med - cap;
+    var pct = cap > 0 ? (pl / cap) * 100 : 0;
+
+    var heroEl = document.getElementById('finalMed');
+    heroEl.textContent = fmtYen(med);
+    heroEl.classList.toggle('loss', pl < -0.5);
+
+    var cls = pct > 0.05 ? 'up' : (pct < -0.05 ? 'down' : '');
+    document.getElementById('finalSub').innerHTML =
+      'トータル損益 <b class="' + cls + '">' + fmtSignedYen(pl) + '</b><span class="sep">/</span><b class="' + cls + '">' + fmtSignedPct(pct) + '</b>';
+
+    document.getElementById('finalAlt').textContent = '期待値ベース ' + fmtYen(a.expFinal) +
+      '（' + fmtSignedPct(cap > 0 ? (a.expFinal / cap - 1) * 100 : 0) + '）';
+
+    document.getElementById('evYen').textContent = fmtSignedYen(a.evYen);
+    document.getElementById('evR').textContent = (a.evR >= 0 ? '+' : '') + a.evR.toFixed(2) + ' R';
+
+    document.getElementById('beWin').textContent = a.beWin.toFixed(1) + '%';
+    document.getElementById('beMsg').textContent = '勝率' + a.beWin.toFixed(1) + '%以上でプラス！';
+
+    document.getElementById('kpiDD').textContent = '-' + (sim.medianDD * 100).toFixed(1) + '%';
+    document.getElementById('kpiStreak').textContent = sim.gold.maxStreak + '連敗';
+    document.getElementById('kpiRisk').textContent = fmtYen(a.riskYen);
+    document.getElementById('kpiRiskSub').textContent = '初期資金×' + s.risk.toFixed(1) + '%';
+  }
+
+  /* ---------- グラフ ---------- */
+  var COL = {
+    gold: '#f5c451',
+    green: '#34d399',
+    red: '#f87171',
+    axis: '#74849c',
+    grid: 'rgba(255,255,255,0.07)'
+  };
+  var CANVAS_SANS = '"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif';
+  var CANVAS_MONO = '"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace';
+
+  function drawChart(s, sim) {
+    var cv = document.getElementById('chart');
+    var rect = cv.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 3);
+    var W = rect.width, H = rect.height;
+    cv.width = Math.round(W * dpr);
+    cv.height = Math.round(H * dpr);
+    var ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    var start = s.capital;
+    var n = Math.max(1, Math.round(s.trades));
+    var goldEq = sim.gold.eq;
+    var lo = start, hi = start;
+    function scan(arr) {
+      for (var i = 0; i < arr.length; i++) {
+        var v = arr[i];
+        if (v < lo) lo = v;
+        if (v > hi) hi = v;
+      }
+    }
+    scan(goldEq);
+    sim.samples.forEach(function (p) { scan(p.eq); });
+
+    var useLog = lo > 0 && hi / lo > 25;
+    var logBadge = document.getElementById('logBadge');
+    if (logBadge) logBadge.hidden = !useLog;
+
+    var padL = 56, padR = 14, padT = 14, padB = 24;
+    var plotW = Math.max(10, W - padL - padR);
+    var plotH = Math.max(10, H - padT - padB);
+
+    var tf, yLo, yHi;
+    if (useLog) {
+      tf = function (v) { return Math.log(v); };
+      var a1 = tf(lo), a2 = tf(hi);
+      var sp = (a2 - a1) || Math.log(2);
+      yLo = a1 - sp * 0.06;
+      yHi = a2 + sp * 0.06;
+    } else {
+      tf = function (v) { return v; };
+      var rng = (hi - lo) || (start * 0.2) || 1;
+      yLo = Math.max(0, lo - rng * 0.08);
+      yHi = hi + rng * 0.08;
+      if (yHi <= yLo) yHi = yLo + 1;
+    }
+    function Y(v) { return padT + (yHi - tf(v)) / (yHi - yLo) * plotH; }
+    function X(i) { return padL + (i / n) * plotW; }
+
+    /* 横グリッド＋Y軸ラベル */
+    ctx.font = '10.5px ' + CANVAS_MONO;
+    ctx.textBaseline = 'middle';
+    var yTicks = 4;
+    for (var t = 0; t <= yTicks; t++) {
+      var frac = t / yTicks;
+      var tv = yLo + (yHi - yLo) * frac;
+      var val = useLog ? Math.exp(tv) : tv;
+      var gy = Math.round(padT + (1 - frac) * plotH) + 0.5;
+      ctx.strokeStyle = COL.grid;
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(W - padR, gy); ctx.stroke();
+      ctx.fillStyle = COL.axis;
+      ctx.textAlign = 'right';
+      ctx.fillText('¥' + fmtAxis(val), padL - 7, gy);
+    }
+
+    /* 縦グリッド＋X軸ラベル（0 → n を4等分。ラベル重なりを防ぐ） */
+    var xTicks = 4;
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = COL.axis;
+    for (var k = 0; k <= xTicks; k++) {
+      var xi = Math.round(n * k / xTicks);
+      var gx = Math.round(X(xi)) + 0.5;
+      ctx.strokeStyle = COL.grid;
+      ctx.beginPath(); ctx.moveTo(gx, padT); ctx.lineTo(gx, padT + plotH); ctx.stroke();
+      ctx.textAlign = (k === 0) ? 'left' : ((k === xTicks) ? 'right' : 'center');
+      ctx.fillText(String(xi) + (k === xTicks ? '回' : ''), X(xi), padT + plotH + 6);
+    }
+
+    /* 初期資金ライン */
+    var yStart = Y(start);
+    ctx.save();
+    ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = 'rgba(248,113,113,0.9)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(padL, Math.round(yStart) + 0.5); ctx.lineTo(W - padR, Math.round(yStart) + 0.5); ctx.stroke();
+    ctx.restore();
+    ctx.font = '700 10.5px ' + CANVAS_SANS;
+    ctx.fillStyle = 'rgba(252,165,165,0.95)';
+    ctx.textAlign = 'right';
+    if (yStart - padT > 18) {
+      ctx.textBaseline = 'bottom';
+      ctx.fillText('初期資金 ' + fmtYen(start), W - padR, yStart - 4);
+    } else {
+      ctx.textBaseline = 'top';
+      ctx.fillText('初期資金 ' + fmtYen(start), W - padR, yStart + 4);
+    }
+
+    /* サンプル10本 */
+    sim.samples.forEach(function (p) {
+      ctx.beginPath();
+      ctx.strokeStyle = p.final >= start ? 'rgba(52,211,153,0.42)' : 'rgba(248,113,113,0.42)';
+      ctx.lineWidth = 1.1;
+      ctx.lineJoin = 'round';
+      for (var i = 0; i <= n; i++) {
+        var px = X(i), py = Y(p.eq[i]);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    });
+
+    /* 代表パス：下の面をうっすらゴールドで */
+    var grad = ctx.createLinearGradient(0, padT, 0, padT + plotH);
+    grad.addColorStop(0, 'rgba(245,196,81,0.22)');
+    grad.addColorStop(1, 'rgba(245,196,81,0)');
+    ctx.beginPath();
+    ctx.moveTo(X(0), Y(goldEq[0]));
+    for (var i2 = 1; i2 <= n; i2++) ctx.lineTo(X(i2), Y(goldEq[i2]));
+    ctx.lineTo(X(n), padT + plotH);
+    ctx.lineTo(X(0), padT + plotH);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    /* 代表パス：GOLDの太線 */
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(X(0), Y(goldEq[0]));
+    for (var i3 = 1; i3 <= n; i3++) ctx.lineTo(X(i3), Y(goldEq[i3]));
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.shadowColor = 'rgba(245,196,81,0.55)';
+    ctx.shadowBlur = 10;
+    ctx.strokeStyle = COL.gold;
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+    ctx.restore();
+
+    /* 終点ドット */
+    var ex = X(n), ey = Y(goldEq[n]);
+    ctx.beginPath();
+    ctx.arc(ex, ey, 3.8, 0, Math.PI * 2);
+    ctx.fillStyle = COL.gold; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = '#0a1220'; ctx.stroke();
+  }
+
+  /* ---------- ヒートマップ ---------- */
+  function buildHeat() {
+    var root = document.getElementById('heat');
+    var html = '<div class="heat-grid">';
+    html += '<div class="h-corner">勝率＼RR</div>';
+    HEAT_COLS.forEach(function (rr) {
+      html += '<div class="h-col">' + rr.toFixed(rr % 1 ? 2 : 1) + '</div>';
+    });
+    HEAT_ROWS.forEach(function (w) {
+      html += '<div class="h-row">' + w + '%</div>';
+      HEAT_COLS.forEach(function (rr) {
+        var ev = (w / 100) * (1 + rr) - 1;
+        var bg;
+        if (ev >= 0) {
+          var a = 0.10 + 0.46 * Math.min(ev / 1.2, 1);
+          bg = 'rgba(52,211,153,' + a.toFixed(3) + ')';
+        } else {
+          var b = 0.10 + 0.50 * Math.min(-ev / 0.42, 1);
+          bg = 'rgba(248,113,113,' + b.toFixed(3) + ')';
+        }
+        html += '<div class="h-cell" data-w="' + w + '" data-rr="' + rr + '" style="background:' + bg + '">' + fmtEv(ev) + '</div>';
+      });
+    });
+    html += '</div>';
+    root.innerHTML = html;
+  }
+
+  function updateHeat() {
+    var cells = document.querySelectorAll('.h-cell');
+    for (var i = 0; i < cells.length; i++) cells[i].classList.remove('cur');
+    var out = document.getElementById('heatOut');
+    var inRange = state.win >= 27.5 && state.win <= 72.5 && state.rr >= 0.875 && state.rr <= 3.125;
+    if (inRange) {
+      var ri = clamp(Math.round((state.win - 30) / 5), 0, 8);
+      var ci = clamp(Math.round((state.rr - 1) / 0.25), 0, 8);
+      var cell = document.querySelector('.h-cell[data-w="' + HEAT_ROWS[ri] + '"][data-rr="' + HEAT_COLS[ci] + '"]');
+      if (cell) cell.classList.add('cur');
+      out.hidden = true;
+      out.textContent = '';
+    } else {
+      out.hidden = false;
+      out.textContent = '※現在の設定（勝率' + Math.round(state.win) + '%・損益比1:' + state.rr.toFixed(1) + '）は上の表の範囲外です。';
+    }
+  }
+
+  /* ---------- コントロール同期 ---------- */
+  function syncControls() {
+    KEYS.forEach(function (k) {
+      var e = els[k], L = LIMITS[k];
+      e.num.value = fmtInput(k, state[k]);
+      e.sl.value = String(state[k]);
+      var pct = (state[k] - L.min) / (L.max - L.min) * 100;
+      e.sl.style.setProperty('--p', pct.toFixed(2) + '%');
+    });
+    var btns = document.querySelectorAll('.seg-btn');
+    for (var i = 0; i < btns.length; i++) {
+      var on = btns[i].getAttribute('data-mode') === state.mode;
+      btns[i].classList.toggle('active', on);
+      btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    var hint = document.getElementById('modeHint');
+    hint.textContent = state.mode === 'compound'
+      ? '複利：毎回「残高 × リスク%」をリスクに取る'
+      : '単利：毎回「初期資金 × リスク%」を固定でリスクに取る';
+  }
+
+  function syncSliderFill(k) {
+    var L = LIMITS[k];
+    var pct = (state[k] - L.min) / (L.max - L.min) * 100;
+    els[k].sl.style.setProperty('--p', clamp(pct, 0, 100).toFixed(2) + '%');
+  }
+
+  /* ---------- 再計算 ---------- */
+  function doRefresh() {
+    var a = analytics(state);
+    var sim = runSimulation(state);
+    lastSim = sim;
+    updateSummary(sim, a);
+    drawChart(state, sim);
+    updateHeat();
+  }
+
+  function scheduleRefresh() {
+    if (rafId) return;
+    rafId = window.requestAnimationFrame(function () {
+      rafId = 0;
+      doRefresh();
+    });
+  }
+
+  /* ---------- イベント ---------- */
+  KEYS.forEach(function (k) {
+    els[k].sl.addEventListener('input', function () {
+      state[k] = Number(els[k].sl.value);
+      els[k].num.value = fmtInput(k, state[k]);
+      storeSet(k, state[k]);
+      syncSliderFill(k);
+      scheduleRefresh();
+    });
+    els[k].num.addEventListener('input', function () {
+      var v = parseFloat(els[k].num.value);
+      if (!isFinite(v)) return;
+      state[k] = clamp(v, LIMITS[k].min, LIMITS[k].max);
+      els[k].sl.value = String(state[k]);
+      storeSet(k, state[k]);
+      syncSliderFill(k);
+      scheduleRefresh();
+    });
+    els[k].num.addEventListener('change', function () {
+      var v = parseFloat(els[k].num.value);
+      state[k] = snap(k, isFinite(v) ? v : state[k]);
+      storeSet(k, state[k]);
+      syncControls();
+      doRefresh();
+    });
+  });
+
+  var segBtns = document.querySelectorAll('.seg-btn');
+  for (var bi = 0; bi < segBtns.length; bi++) {
+    segBtns[bi].addEventListener('click', function () {
+      var m = this.getAttribute('data-mode');
+      if (m !== 'compound' && m !== 'simple') return;
+      state.mode = m;
+      storeSet('mode', m);
+      syncControls();
+      doRefresh();
+    });
+  }
+
+  document.getElementById('resetBtn').addEventListener('click', function () {
+    KEYS.forEach(function (k) { state[k] = DEFAULTS[k]; });
+    state.mode = DEFAULTS.mode;
+    storeClear();
+    KEYS.forEach(function (k) { storeSet(k, state[k]); });
+    storeSet('mode', state.mode);
+    syncControls();
+    doRefresh();
+    toast('初期値に戻しました');
+  });
+
+  document.getElementById('rerollBtn').addEventListener('click', function () {
+    doRefresh();
+    toast('新しいランダム試行を表示しました');
+  });
+
+  /* ---------- 共有 ---------- */
+  function shareUrl() {
+    if (CFG.siteUrl) return String(CFG.siteUrl);
+    if (location.protocol === 'http:' || location.protocol === 'https:') {
+      return location.origin + location.pathname;
+    }
+    return '';
+  }
+
+  function buildShareText() {
+    var sim = lastSim;
+    if (!sim) return '';
+    var a = analytics(state);
+    var pct = state.capital > 0 ? (sim.medianFinal / state.capital - 1) * 100 : 0;
+    var lines = [
+      '📊 FX勝率×損益シミュレーター',
+      '資金' + fmtYen(state.capital) + ' / リスク' + state.risk.toFixed(1) + '% / 勝率' + Math.round(state.win) + '% / 損益比1:' + state.rr.toFixed(1) + ' / ' + Math.round(state.trades) + '回（' + (state.mode === 'compound' ? '複利' : '単利') + '）',
+      '想定最終資金（中央値）' + fmtYen(sim.medianFinal) + '（' + fmtSignedPct(pct) + '）',
+      '損益分岐点 勝率' + a.beWin.toFixed(1) + '% → 勝率' + a.beWin.toFixed(1) + '%以上でプラス！',
+      '期待値 ' + fmtSignedYen(a.evYen) + '/回（' + (a.evR >= 0 ? '+' : '') + a.evR.toFixed(2) + 'R）',
+      '#FX #資金管理'
+    ];
+    var url = shareUrl();
+    if (url) lines.push(url);
+    return lines.join('\n');
+  }
+
+  function copyToClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+      return navigator.clipboard.writeText(text).then(function () { return true; }).catch(function () { return legacyCopy(text); });
+    }
+    return Promise.resolve(legacyCopy(text));
+  }
+
+  function legacyCopy(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '0';
+      ta.style.left = '0';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, ta.value.length);
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  document.getElementById('copyBtn').addEventListener('click', function () {
+    var text = buildShareText();
+    copyToClipboard(text).then(function (ok) {
+      toast(ok ? '結果をコピーしました' : 'コピーできませんでした。長押しで選択してください');
+    });
+  });
+
+  document.getElementById('shareBtn').addEventListener('click', function () {
+    var text = buildShareText();
+    var url = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(text);
+    window.open(url, '_blank', 'noopener,noreferrer');
+    toast('Xの投稿画面を開きました');
+  });
+
+  /* ---------- SITE_CONFIG 反映 ---------- */
+  (function applyConfig() {
+    var rel = CFG.related || {};
+    if (rel.url) {
+      var h = document.getElementById('headRelatedLink');
+      var f = document.getElementById('footRelatedLink');
+      h.href = rel.url; f.href = rel.url;
+      if (rel.label) {
+        h.textContent = '関連ツール：' + rel.label + ' →';
+        f.textContent = '関連ツール：' + rel.label + ' →';
+      }
+    }
+    var op = CFG.operator || {};
+    var x = document.getElementById('footXLink');
+    if (op.xUrl) {
+      x.href = op.xUrl;
+      x.textContent = 'X：' + (op.xLabel || op.xUrl);
+      x.hidden = false;
+    } else {
+      x.hidden = true;
+    }
+    var year = new Date().getFullYear();
+    var name = op.name ? 'FX勝率×損益シミュレーター（運営: ' + op.name + '）' : 'FX勝率×損益シミュレーター';
+    document.getElementById('copyright').textContent = '© ' + year + ' ' + name;
+  })();
+
+  /* ---------- リサイズ ---------- */
+  if (window.ResizeObserver) {
+    var ro = new ResizeObserver(function () { scheduleRefresh(); });
+    ro.observe(document.querySelector('.chart-wrap'));
+  }
+  window.addEventListener('resize', scheduleRefresh);
+
+  /* ---------- 起動 ---------- */
+  loadState();
+  buildHeat();
+  syncControls();
+  doRefresh();
+})();
+</script>
+</body>
+</html>
